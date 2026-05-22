@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tender Management System</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f5f5f5; }
+        .container { max-width: 1400px; margin: 0 auto; padding: 20px; }
+        .header { background: #0078d4; color: white; padding: 20px; margin-bottom: 20px; border-radius: 4px; }
+        .header h1 { font-size: 24px; }
+        .tabs { display: flex; gap: 5px; margin-bottom: 20px; background: white; padding: 10px; border-radius: 4px; }
+        .tab { padding: 12px 24px; background: #f0f0f0; border: none; cursor: pointer; border-radius: 4px; font-size: 14px; transition: all 0.3s; }
+        .tab.active { background: #0078d4; color: white; }
+        .tab:hover { background: #005a9e; color: white; }
+        .content { background: white; padding: 20px; border-radius: 4px; min-height: 500px; }
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; margin-bottom: 5px; font-weight: 600; color: #333; }
+        .form-group input, .form-group select, .form-group textarea { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 4px; font-size: 14px; }
+        .form-group textarea { min-height: 100px; resize: vertical; }
+        .btn { padding: 10px 20px; background: #0078d4; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; margin-right: 10px; }
+        .btn:hover { background: #005a9e; }
+        .btn-secondary { background: #6c757d; }
+        .btn-danger { background: #dc3545; }
+        .btn-success { background: #28a745; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #ddd; }
+        th { background: #f8f9fa; font-weight: 600; }
+        tr:hover { background: #f8f9fa; }
+        .search-box { padding: 10px; border: 1px solid #ddd; border-radius: 4px; width: 300px; margin-bottom: 20px; }
+        .status-badge { padding: 4px 12px; border-radius: 12px; font-size: 12px; font-weight: 600; }
+        .status-open { background: #d4edda; color: #155724; }
+        .status-progress { background: #fff3cd; color: #856404; }
+        .status-won { background: #d1ecf1; color: #0c5460; }
+        .status-lost { background: #f8d7da; color: #721c24; }
+        .dashboard-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px; margin-bottom: 30px; }
+        .stat-card { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 20px; border-radius: 8px; }
+        .stat-card h3 { font-size: 32px; margin-bottom: 5px; }
+        .stat-card p { opacity: 0.9; }
+        .hidden { display: none; }
+        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        .calc-result { background: #e7f3ff; padding: 20px; border-radius: 4px; margin-top: 20px; }
+        .calc-result h3 { color: #0078d4; margin-bottom: 10px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📋 Tender Management System</h1>
+            <p>Manage bids, tenders, and opportunities</p>
+        </div>
+
+        <div class="tabs">
+            <button class="tab active" onclick="showTab('dashboard')">Dashboard</button>
+            <button class="tab" onclick="showTab('tenders')">Tenders</button>
+            <button class="tab" onclick="showTab('decision')">Go/No-Go</button>
+            <button class="tab" onclick="showTab('pricing')">Pricing</button>
+            <button class="tab" onclick="showTab('winloss')">Win/Loss</button>
+            <button class="tab" onclick="showTab('library')">Bid Library</button>
+        </div>
+
+        <div class="content">
+            <!-- DASHBOARD TAB -->
+            <div id="dashboard-tab" class="tab-content">
+                <h2>Dashboard</h2>
+                <div class="dashboard-grid">
+                    <div class="stat-card">
+                        <h3 id="stat-open">0</h3>
+                        <p>Open Tenders</p>
+                    </div>
+                    <div class="stat-card" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);">
+                        <h3 id="stat-upcoming">0</h3>
+                        <p>Upcoming Deadlines</p>
+                    </div>
+                    <div class="stat-card" style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);">
+                        <h3 id="stat-winrate">0%</h3>
+                        <p>Win Rate</p>
+                    </div>
+                    <div class="stat-card" style="background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);">
+                        <h3 id="stat-total">£0</h3>
+                        <p>Total Value</p>
+                    </div>
+                </div>
+                <h3>Upcoming Deadlines</h3>
+                <table id="deadline-table">
+                    <thead>
+                        <tr><th>Reference</th><th>Client</th><th>Deadline</th><th>Status</th></tr>
+                    </thead>
+                    <tbody id="deadline-body"></tbody>
+                </table>
+            </div>
+
+            <!-- TENDERS TAB -->
+            <div id="tenders-tab" class="tab-content hidden">
+                <h2>Tender Management</h2>
+                <button class="btn" onclick="showTenderForm()">+ New Tender</button>
+                <input type="text" id="search-tender" class="search-box" placeholder="Search tenders..." onkeyup="searchTenders()">
+                
+                <div id="tender-form" class="hidden" style="background:#f9f9f9; padding:20px; margin:20px 0; border-radius:4px;">
+                    <h3 id="form-title">New Tender</h3>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Reference *</label>
+                            <input type="text" id="tender-ref" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Client *</label>
+                            <input type="text" id="tender-client" required>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Value (£)</label>
+                            <input type="number" id="tender-value">
+                        </div>
+                        <div class="form-group">
+                            <label>Deadline *</label>
+                            <input type="date" id="tender-deadline" required>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Service Type *</label>
+                            <select id="tender-service">
+                                <option>Consulting</option>
+                                <option>Development</option>
+                                <option>Support</option>
+                                <option>Training</option>
+                                <option>Other</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Status</label>
+                            <select id="tender-status">
+                                <option>Open</option>
+                                <option>In Progress</option>
+                                <option>Submitted</option>
+                                <option>Won</option>
+                                <option>Lost</option>
+                                <option>Withdrawn</option>
+                            </select>
+                        </div>
+                    </div>
+                    <button class="btn" onclick="saveTender()">Save</button>
+                    <button class="btn btn-secondary" onclick="cancelTenderForm()">Cancel</button>
+                </div>
+
+                <table id="tender-table">
+                    <thead>
+                        <tr><th>Reference</th><th>Client</th><th>Value</th><th>Deadline</th><th>Service</th><th>Status</th><th>Actions</th></tr>
+                    </thead>
+                    <tbody id="tender-body"></tbody>
+                </table>
+            </div>
+
+            <!-- GO/NO-GO DECISION TAB -->
+            <div id="decision-tab" class="tab-content hidden">
+                <h2>Go/No-Go Decision Tool</h2>
+                <div class="form-group">
+                    <label>Select Tender</label>
+                    <select id="decision-tender"></select>
+                </div>
+                <div class="form-group">
+                    <label>Score (0-100)</label>
+                    <input type="range" id="decision-score" min="0" max="100" value="50" oninput="updateScore(this.value)">
+                    <span id="score-display" style="font-size:24px; font-weight:bold; color:#0078d4;">50</span>
+                </div>
+                <div class="form-group">
+                    <label>Recommendation</label>
+                    <select id="decision-rec">
+                        <option>Go</option>
+                        <option>No-Go</option>
+                        <option>Review Required</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Justification</label>
+                    <textarea id="decision-just"></textarea>
+                </div>
+                <button class="btn" onclick="saveDecision()">Save Decision</button>
+            </div>
+
+            <!-- PRICING TAB -->
+            <div id="pricing-tab" class="tab-content hidden">
+                <h2>Pricing Calculator</h2>
+                <div class="form-group">
+                    <label>Select Tender</label>
+                    <select id="pricing-tender"></select>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Day Rate (£)</label>
+                        <input type="number" id="pricing-rate" value="500" oninput="calculatePrice()">
+                    </div>
+                    <div class="form-group">
+                        <label>Number of Days</label>
+                        <input type="number" id="pricing-days" value="10" oninput="calculatePrice()">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Resource Level</label>
+                        <select id="pricing-level" onchange="calculatePrice()">
+                            <option>Junior</option>
+                            <option selected>Standard</option>
+                            <option>Senior</option>
+                            <option>Expert</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Overhead (£)</label>
+                        <input type="number" id="pricing-overhead" value="0" oninput="calculatePrice()">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Margin (%)</label>
+                    <input type="number" id="pricing-margin" value="15" oninput="calculatePrice()">
+                </div>
+                <div class="calc-result">
+                    <h3>Calculated Price</h3>
+                    <p><strong>Base Cost:</strong> £<span id="calc-base">5000</span></p>
+                    <p><strong>With Overhead:</strong> £<span id="calc-overhead">5000</span></p>
+                    <p><strong>Final Price (with margin):</strong> £<span id="calc-total" style="font-size:24px; color:#0078d4;">5750</span></p>
+                </div>
+                <button class="btn" onclick="savePricing()">Save Pricing</button>
+            </div>
+
+            <!-- WIN/LOSS TAB -->
+            <div id="winloss-tab" class="tab-content hidden">
+                <h2>Win/Loss Analysis</h2>
+                <div class="form-group">
+                    <label>Select Tender</label>
+                    <select id="winloss-tender"></select>
+                </div>
+                <div class="form-group">
+                    <label>Outcome</label>
+                    <select id="winloss-outcome">
+                        <option>Won</option>
+                        <option>Lost</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Client Feedback</label>
+                    <textarea id="winloss-feedback"></textarea>
+                </div>
+                <div class="form-group">
+                    <label>Lessons Learned</label>
+                    <textarea id="winloss-lessons"></textarea>
+                </div>
+                <button class="btn" onclick="saveWinLoss()">Save Analysis</button>
+                
+                <h3 style="margin-top:30px;">Past Results</h3>
+                <table id="winloss-table">
+                    <thead>
+                        <tr><th>Tender</th><th>Outcome</th><th>Feedback</th><th>Lessons</th></tr>
+                    </thead>
+                    <tbody id="winloss-body"></tbody>
+                </table>
+            </div>
+
+            <!-- BID LIBRARY TAB -->
+            <div id="library-tab" class="tab-content hidden">
+                <h2>Bid Document Library</h2>
+                <p style="padding:20px; background:#e7f3ff; border-radius:4px; margin:20px 0;">
+                    📁 <strong>Note:</strong> Documents are managed in the SharePoint "BidLibrary" document library. 
+                    <a href="_layouts/15/viewlsts.aspx" target="_blank">Click here to access the document library</a>
+                </p>
+                <div class="form-group">
+                    <label>Category Filter</label>
+                    <select id="lib-category" onchange="loadLibrary()">
+                        <option value="">All Categories</option>
+                        <option>Template</option>
+                        <option>Case Study</option>
+                        <option>Company Profile</option>
+                        <option>Technical</option>
+                        <option>Pricing</option>
+                        <option>Other</option>
+                    </select>
+                </div>
+                <input type="text" id="search-library" class="search-box" placeholder="Search documents..." onkeyup="loadLibrary()">
+                
+                <table id="library-table">
+                    <thead>
+                        <tr><th>Document</th><th>Category</th><th>Tags</th><th>Modified</th></tr>
+                    </thead>
+                    <tbody id="library-body">
+                        <tr><td colspan="4" style="text-align:center; padding:40px;">Upload documents directly to the BidLibrary in SharePoint</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ====== CONFIGURATION ======
+        // IMPORTANT: Replace with your SharePoint site URL
+        const SITE_URL = window.location.origin; // Auto-detect current site
+        
+        // Local storage for demo (replace with SharePoint REST API calls in production)
+        let tenders = JSON.parse(localStorage.getItem('tenders') || '[]');
+        let decisions = JSON.parse(localStorage.getItem('decisions') || '[]');
+        let pricing = JSON.parse(localStorage.getItem('pricing') || '[]');
+        let winloss = JSON.parse(localStorage.getItem('winloss') || '[]');
+
+        // ====== TAB SWITCHING ======
+        function showTab(tabName) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.add('hidden'));
+            document.getElementById(tabName + '-tab').classList.remove('hidden');
+            event.target.classList.add('active');
+            
+            if (tabName === 'dashboard') loadDashboard();
+            if (tabName === 'tenders') loadTenders();
+            if (tabName === 'decision') loadDecisionDropdown();
+            if (tabName === 'pricing') { loadPricingDropdown(); calculatePrice(); }
+            if (tabName === 'winloss') { loadWinLossDropdown(); loadWinLossTable(); }
+        }
+
+        // ====== DASHBOARD ======
+        function loadDashboard() {
+            const open = tenders.filter(t => t.status === 'Open').length;
+            const today = new Date().toISOString().split('T')[0];
+            const upcoming = tenders.filter(t => t.deadline >= today && t.status === 'Open').length;
+            const total = tenders.reduce((sum, t) => sum + (parseFloat(t.value) || 0), 0);
+            
+            const won = winloss.filter(w => w.outcome === 'Won').length;
+            const totalResults = winloss.length;
+            const winRate = totalResults > 0 ? Math.round((won / totalResults) * 100) : 0;
+
+            document.getElementById('stat-open').textContent = open;
+            document.getElementById('stat-upcoming').textContent = upcoming;
+            document.getElementById('stat-winrate').textContent = winRate + '%';
+            document.getElementById('stat-total').textContent = '£' + total.toLocaleString();
+
+            const tbody = document.getElementById('deadline-body');
+            tbody.innerHTML = '';
+            tenders.filter(t => t.deadline >= today && t.status === 'Open')
+                .sort((a, b) => a.deadline.localeCompare(b.deadline))
+                .slice(0, 10)
+                .forEach(t => {
+                    tbody.innerHTML += `<tr>
+                        <td>${t.reference}</td>
+                        <td>${t.client}</td>
+                        <td>${t.deadline}</td>
+                        <td><span class="status-badge status-${t.status.toLowerCase().replace(' ', '')}">${t.status}</span></td>
+                    </tr>`;
+                });
+        }
+
+        // ====== TENDERS ======
+        let editingTenderId = null;
+
+        function showTenderForm() {
+            document.getElementById('tender-form').classList.remove('hidden');
+            document.getElementById('form-title').textContent = 'New Tender';
+            editingTenderId = null;
+            clearTenderForm();
+        }
+
+        function cancelTenderForm() {
+            document.getElementById('tender-form').classList.add('hidden');
+            clearTenderForm();
+        }
+
+        function clearTenderForm() {
+            document.getElementById('tender-ref').value = '';
+            document.getElementById('tender-client').value = '';
+            document.getElementById('tender-value').value = '';
+            document.getElementById('tender-deadline').value = '';
+            document.getElementById('tender-service').selectedIndex = 0;
+            document.getElementById('tender-status').selectedIndex = 0;
+        }
+
+        function saveTender() {
+            const tender = {
+                id: editingTenderId || Date.now(),
+                reference: document.getElementById('tender-ref').value,
+                client: document.getElementById('tender-client').value,
+                value: document.getElementById('tender-value').value,
+                deadline: document.getElementById('tender-deadline').value,
+                service: document.getElementById('tender-service').value,
+                status: document.getElementById('tender-status').value
+            };
+
+            if (!tender.reference || !tender.client || !tender.deadline) {
+                alert('Please fill in all required fields');
+                return;
+            }
+
+            if (editingTenderId) {
+                const index = tenders.findIndex(t => t.id === editingTenderId);
+                tenders[index] = tender;
+            } else {
+                tenders.push(tender);
+            }
+
+            localStorage.setItem('tenders', JSON.stringify(tenders));
+            cancelTenderForm();
+            loadTenders();
+        }
+
+        function editTender(id) {
+            const tender = tenders.find(t => t.id === id);
+            if (!tender) return;
+
+            editingTenderId = id;
+            document.getElementById('form-title').textContent = 'Edit Tender';
+            document.getElementById('tender-ref').value = tender.reference;
+            document.getElementById('tender-client').value = tender.client;
+            document.getElementById('tender-value').value = tender.value;
+            document.getElementById('tender-deadline').value = tender.deadline;
+            document.getElementById('tender-service').value = tender.service;
+            document.getElementById('tender-status').value = tender.status;
+            document.getElementById('tender-form').classList.remove('hidden');
+        }
+
+        function deleteTender(id) {
+            if (!confirm('Delete this tender?')) return;
+            tenders = tenders.filter(t => t.id !== id);
+            localStorage.setItem('tenders', JSON.stringify(tenders));
+            loadTenders();
+        }
+
+        function loadTenders() {
+            const tbody = document.getElementById('tender-body');
+            tbody.innerHTML = '';
+            tenders.forEach(t => {
+                tbody.innerHTML += `<tr>
+                    <td>${t.reference}</td>
+                    <td>${t.client}</td>
+                    <td>£${parseFloat(t.value || 0).toLocaleString()}</td>
+                    <td>${t.deadline}</td>
+                    <td>${t.service}</td>
+                    <td><span class="status-badge status-${t.status.toLowerCase().replace(' ', '')}">${t.status}</span></td>
+                    <td>
+                        <button class="btn btn-secondary" style="padding:5px 10px; margin:0 5px;" onclick="editTender(${t.id})">Edit</button>
+                        <button class="btn btn-danger" style="padding:5px 10px;" onclick="deleteTender(${t.id})">Delete</button>
+                    </td>
+                </tr>`;
+            });
+        }
+
+        function searchTenders() {
+            const term = document.getElementById('search-tender').value.toLowerCase();
+            const rows = document.querySelectorAll('#tender-body tr');
+            rows.forEach(row => {
+                const text = row.textContent.toLowerCase();
+                row.style.display = text.includes(term) ? '' : 'none';
+            });
+        }
+
+        // ====== DECISION ======
+        function loadDecisionDropdown() {
+            const select = document.getElementById('decision-tender');
+            select.innerHTML = '<option value="">-- Select Tender --</option>';
+            tenders.forEach(t => {
+                select.innerHTML += `<option value="${t.id}">${t.reference} - ${t.client}</option>`;
+            });
+        }
+
+        function updateScore(val) {
+            document.getElementById('score-display').textContent = val;
+            const rec = val >= 70 ? 'Go' : val >= 40 ? 'Review Required' : 'No-Go';
+            document.getElementById('decision-rec').value = rec;
+        }
+
+        function saveDecision() {
+            const tenderId = document.getElementById('decision-tender').value;
+            if (!tenderId) {
+                alert('Please select a tender');
+                return;
+            }
+
+            const decision = {
+                tenderId: parseInt(tenderId),
+                score: document.getElementById('decision-score').value,
+                recommendation: document.getElementById('decision-rec').value,
+                justification: document.getElementById('decision-just').value,
+                date: new Date().toISOString()
+            };
+
+            decisions = decisions.filter(d => d.tenderId !== parseInt(tenderId));
+            decisions.push(decision);
+            localStorage.setItem('decisions', JSON.stringify(decisions));
+            alert('Decision saved!');
+        }
+
+        // ====== PRICING ======
+        function loadPricingDropdown() {
+            const select = document.getElementById('pricing-tender');
+            select.innerHTML = '<option value="">-- Select Tender --</option>';
+            tenders.forEach(t => {
+                select.innerHTML += `<option value="${t.id}">${t.reference} - ${t.client}</option>`;
+            });
+        }
+
+        function calculatePrice() {
+            const rate = parseFloat(document.getElementById('pricing-rate').value) || 0;
+            const days = parseFloat(document.getElementById('pricing-days').value) || 0;
+            const overhead = parseFloat(document.getElementById('pricing-overhead').value) || 0;
+            const margin = parseFloat(document.getElementById('pricing-margin').value) || 0;
+
+            const base = rate * days;
+            const withOverhead = base + overhead;
+            const total = withOverhead * (1 + margin / 100);
+
+            document.getElementById('calc-base').textContent = base.toLocaleString();
+            document.getElementById('calc-overhead').textContent = withOverhead.toLocaleString();
+            document.getElementById('calc-total').textContent = total.toLocaleString();
+        }
+
+        function savePricing() {
+            const tenderId = document.getElementById('pricing-tender').value;
+            if (!tenderId) {
+                alert('Please select a tender');
+                return;
+            }
+
+            const price = {
+                tenderId: parseInt(tenderId),
+                rate: document.getElementById('pricing-rate').value,
+                days: document.getElementById('pricing-days').value,
+                level: document.getElementById('pricing-level').value,
+                overhead: document.getElementById('pricing-overhead').value,
+                margin: document.getElementById('pricing-margin').value,
+                total: document.getElementById('calc-total').textContent.replace(/,/g, ''),
+                date: new Date().toISOString()
+            };
+
+            pricing = pricing.filter(p => p.tenderId !== parseInt(tenderId));
+            pricing.push(price);
+            localStorage.setItem('pricing', JSON.stringify(pricing));
+            alert('Pricing saved!');
+        }
+
+        // ====== WIN/LOSS ======
+        function loadWinLossDropdown() {
+            const select = document.getElementById('winloss-tender');
+            select.innerHTML = '<option value="">-- Select Tender --</option>';
+            tenders.forEach(t => {
+                select.innerHTML += `<option value="${t.id}">${t.reference} - ${t.client}</option>`;
+            });
+        }
+
+        function saveWinLoss() {
+            const tenderId = document.getElementById('winloss-tender').value;
+            if (!tenderId) {
+                alert('Please select a tender');
+                return;
+            }
+
+            const tender = tenders.find(t => t.id == tenderId);
+            const wl = {
+                tenderId: parseInt(tenderId),
+                reference: tender.reference,
+                client: tender.client,
+                outcome: document.getElementById('winloss-outcome').value,
+                feedback: document.getElementById('winloss-feedback').value,
+                lessons: document.getElementById('winloss-lessons').value,
+                date: new Date().toISOString()
+            };
+
+            winloss = winloss.filter(w => w.tenderId !== parseInt(tenderId));
+            winloss.push(wl);
+            localStorage.setItem('winloss', JSON.stringify(winloss));
+            loadWinLossTable();
+            alert('Win/Loss analysis saved!');
+        }
+
+        function loadWinLossTable() {
+            const tbody = document.getElementById('winloss-body');
+            tbody.innerHTML = '';
+            winloss.forEach(w => {
+                tbody.innerHTML += `<tr>
+                    <td>${w.reference} - ${w.client}</td>
+                    <td><span class="status-badge ${w.outcome === 'Won' ? 'status-won' : 'status-lost'}">${w.outcome}</span></td>
+                    <td>${w.feedback || '-'}</td>
+                    <td>${w.lessons || '-'}</td>
+                </tr>`;
+            });
+        }
+
+        // ====== LIBRARY ======
+        function loadLibrary() {
+            // In production, this would call SharePoint REST API
+            // For now, it's a placeholder
+        }
+
+        // Initialize on load
+        window.onload = function() {
+            loadDashboard();
+        };
+    </script>
+</body>
+</html>
